@@ -22,11 +22,13 @@ const [
   read('package.json'),
 ]);
 
-test('booking creation uses transaction locks and rejects duplicate slot/payment submissions', () => {
-  assert.match(appointmentApi, /pg_advisory_xact_lock/);
+test('booking creation uses D1 guards and rejects duplicate slot/payment submissions', async () => {
+  const migration = await read('migrations-d1/0001_atomic_guards.sql');
+  assert.match(migration, /CREATE TRIGGER appointment_insert_guard/);
+  assert.match(appointmentApi, /db\.insert\(appointments\)/);
   assert.match(appointmentApi, /slot_unavailable/);
   assert.match(appointmentApi, /transaction_already_used/);
-  assert.match(appointmentApi, /lower\(\$\{appointments\.transactionId\}\)/);
+  assert.match(migration, /lower\(a\.transaction_id\)=lower\(NEW\.transaction_id\)/);
 });
 
 test('password reset emails use the actual one-time token without storing it in plaintext', () => {

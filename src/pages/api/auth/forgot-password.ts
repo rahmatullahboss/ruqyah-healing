@@ -60,7 +60,7 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: parsed.error.issues[0]?.message || 'Missing email address' }, 400);
     }
 
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     const [user] = await db
       .select()
       .from(users)

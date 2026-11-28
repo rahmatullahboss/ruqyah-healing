@@ -53,7 +53,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     const { fullName, email, phone, password } = parsed.data;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     const conditions = [];
     if (email) conditions.push(eq(users.email, email));

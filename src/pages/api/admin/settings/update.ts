@@ -13,7 +13,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const env = (workerEnv || process.env) as any;
-  const db = createDb(env.DATABASE_URL);
+  const db = createDb(env.DB);
   const body = await request.json() as Record<string, any>;
 
   // body is { key: value, key: value, ... }

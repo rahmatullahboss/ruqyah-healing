@@ -35,7 +35,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!parsed.success) return json({ error: 'Validation failed', details: parsed.error.issues }, 400);
 
     const env = (workerEnv || process.env) as any;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     const id = crypto.randomUUID();
     await db.insert(products).values({ id, ...parsed.data });
 

@@ -28,7 +28,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const { id } = parsed.data;
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     // Verify enrollment
     const record = await db.select().from(courseEnrollments).where(eq(courseEnrollments.id, id));
@@ -41,24 +41,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const approvedAt = new Date();
-    await db.transaction(async (tx: any) => {
-      await tx.update(courseEnrollments)
+    await db.batch([
+      db.update(courseEnrollments)
         .set({
           status: ENROLLMENT_STATUS.APPROVED,
           approvedBy: user.id,
           approvedAt,
           revokedAt: null,
         })
-        .where(eq(courseEnrollments.id, id));
-
-      await tx.update(courseOrders)
+        .where(eq(courseEnrollments.id, id)),
+      db.update(courseOrders)
         .set({ status: 'paid', paidAt: approvedAt, updatedAt: approvedAt })
-        .where(eq(courseOrders.enrollmentId, id));
-
-      await tx.update(coursePayments)
+        .where(eq(courseOrders.enrollmentId, id)),
+      db.update(coursePayments)
         .set({ status: 'verified', verifiedAt: approvedAt })
-        .where(eq(coursePayments.enrollmentId, id));
-    });
+        .where(eq(coursePayments.enrollmentId, id)),
+    ]);
 
     await logAuditEvent(db, {
       adminId: user.id,

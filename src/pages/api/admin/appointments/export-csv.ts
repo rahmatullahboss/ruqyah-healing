@@ -1,6 +1,6 @@
 import { createDb } from '../../../../db/client.js';
 import { appointments } from '../../../../db/schema.js';
-import { ilike, and, or, gte, lte, desc, eq } from 'drizzle-orm';
+import { like, and, or, gte, lte, desc, eq } from 'drizzle-orm';
 
 export const prerender = false;
 
@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
     }
 
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     const search = url.searchParams.get('q') || '';
     const statusFilter = url.searchParams.get('status') || '';
@@ -31,8 +31,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
     if (search) {
       conditions.push(
         or(
-          ilike(appointments.fullName, `%${search}%`),
-          ilike(appointments.phone, `%${search}%`)
+          like(appointments.fullName, `%${search}%`),
+          like(appointments.phone, `%${search}%`)
         )
       );
     }
@@ -42,7 +42,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
     }
 
     if (treatmentFilter) {
-      conditions.push(ilike(appointments.treatmentTypeLabel, `%${treatmentFilter}%`));
+      conditions.push(like(appointments.treatmentTypeLabel, `%${treatmentFilter}%`));
     }
 
     if (fromDate) {

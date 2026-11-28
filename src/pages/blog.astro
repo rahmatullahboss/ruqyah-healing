@@ -7,10 +7,10 @@ import { env as workerEnv } from 'cloudflare:workers';
 import { createDb } from '../db/client.js';
 import { getAllPosts, getCategories } from '../lib/posts.js';
 
-export const prerender = true;
+export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const posts = await getAllPosts(db);
 const categoryList = await getCategories(db);

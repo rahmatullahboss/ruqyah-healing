@@ -20,7 +20,7 @@ test('appointments API route returns configuration error when database URL is mi
   const payload = await response.json();
 
   assert.equal(response.status, 500);
-  assert.equal(payload.error, 'DATABASE_URL not configured');
+  assert.equal(payload.error, 'DB not configured');
 });
 
 test('appointment slots API route returns default open slots before date selection', async () => {

@@ -118,7 +118,7 @@ test('middleware: rate limit config values are reasonable', async () => {
   assert.equal(RATE_LIMITS.admin.maxRequests, 30);
 });
 
-test('middleware: env validation catches missing DATABASE_URL', async () => {
+test('middleware: env validation catches missing DB', async () => {
   const { validateEnv } = await import('../src/lib/env.js');
   // Reset the cached validation state
   const result = validateEnv({});
@@ -130,12 +130,12 @@ test('middleware: env validation passes with valid config', async () => {
   // Note: validateEnv caches after first success, so we test the schema directly
   const { z } = await import('zod');
   const envSchema = z.object({
-    DATABASE_URL: z.string().min(1),
+    DB: z.custom(value => !!value && typeof value.prepare === "function" && typeof value.batch === "function"),
     JWT_SECRET: z.string().min(16),
   });
 
   const valid = envSchema.safeParse({
-    DATABASE_URL: 'postgresql://localhost/test',
+    DB: { prepare() {}, batch() {} },
     JWT_SECRET: 'a'.repeat(16),
   });
   assert.equal(valid.success, true);

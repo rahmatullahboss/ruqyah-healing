@@ -1,5 +1,5 @@
 import { ZodError } from 'zod';
-import { createDb } from '../../src/db/client.js';
+import { createDb, isD1Error } from '../../src/db/client.js';
 import { appointments } from '../../src/db/schema.js';
 import {
   appointmentSubmissionSchema,
@@ -57,12 +57,12 @@ export function onRequestOptions(context: any) {
 
 export async function onRequestPost(context: any) {
   try {
-    const databaseUrl = context.env?.DATABASE_URL;
+    const databaseUrl = context.env?.DB;
 
     if (!databaseUrl) {
       return json(
         {
-          error: 'DATABASE_URL not configured',
+          error: 'DB not configured',
           message: 'সার্ভারে ডাটাবেজ কনফিগার করা হয়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
         },
         500,
@@ -122,6 +122,8 @@ export async function onRequestPost(context: any) {
       );
     }
 
+    if (isD1Error(error, 'APPOINTMENT_SLOT_TAKEN')) return json({ error: 'slot_unavailable' }, 409, context.request);
+    if (isD1Error(error, 'APPOINTMENT_TRANSACTION_USED')) return json({ error: 'transaction_already_used' }, 409, context.request);
     console.error('[Appointments API] Failed to save appointment:', error);
     return json(
       {

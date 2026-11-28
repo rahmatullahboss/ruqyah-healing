@@ -10,18 +10,11 @@ import { eq } from 'drizzle-orm';
 import { getPostsByCategory } from '../../../lib/posts.js';
 import { getEnglishCategoryLabel, getEnglishPostMeta } from '../../../data/en-content';
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-  const env = (workerEnv || process.env) as any;
-  const db = createDb(env.DATABASE_URL);
-  const rows = await db.selectDistinct({ category: postsTable.category }).from(postsTable).where(eq(postsTable.published, true));
-  return rows.map((row) => ({ params: { category: row.category } }));
-}
+export const prerender = false;
 
 const { category } = Astro.params;
 const env = workerEnv || process.env;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 const posts = await getPostsByCategory(db, category);
 const categoryLabel = getEnglishCategoryLabel(category);
 ---

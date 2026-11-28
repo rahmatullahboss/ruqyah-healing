@@ -7,7 +7,7 @@ import { desc, eq } from 'drizzle-orm';
 import { ShieldCheck, CheckCircle } from '@lucide/astro';
 
 const env = workerEnv || process.env;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 // Fetch all enrollments with course details and user details
 const enrollments = await db.select({

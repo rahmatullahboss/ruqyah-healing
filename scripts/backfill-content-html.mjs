@@ -7,7 +7,7 @@
  * without the "Markdown→HTML on open" round-trip.
  *
  * Usage:
- *   DATABASE_URL=postgres://... node scripts/backfill-content-html.mjs
+ *   node scripts/backfill-content-html.mjs (local D1 only)
  *
  * Safe to run multiple times — it only updates rows where content_html IS NULL.
  */
@@ -42,32 +42,21 @@ function renderMarkdown(content) {
   return marked.parse(content);
 }
 
-// ── Database connection ─────────────────────────────────────────────────────
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error('❌  DATABASE_URL environment variable is required.');
-  process.exit(1);
-}
-
-// Use @neondatabase/serverless for Neon Postgres (same driver as app)
-const { neon } = await import('@neondatabase/serverless');
-const sql = neon(databaseUrl);
+import { withLocalD1 } from './d1-local.mjs';
+import { posts as postsTable } from '../src/db/schema.js';
+import { eq, isNull, desc, and } from 'drizzle-orm';
+await withLocalD1(async db => {
 
 // ── Backfill ────────────────────────────────────────────────────────────────
 console.log('🔍  Fetching posts where content_html IS NULL...');
 
-const posts = await sql`
-  SELECT id, content
-  FROM posts
-  WHERE content_html IS NULL
-  ORDER BY created_at DESC
-`;
+const posts = await db.select({ id: postsTable.id, content: postsTable.content }).from(postsTable).where(isNull(postsTable.contentHtml)).orderBy(desc(postsTable.createdAt));
 
 console.log(`📝  Found ${posts.length} post(s) to backfill.`);
 
 if (posts.length === 0) {
   console.log('✅  Nothing to do.');
-  process.exit(0);
+  return;
 }
 
 let updated = 0;
@@ -76,11 +65,7 @@ let errored = 0;
 for (const post of posts) {
   try {
     const html = renderMarkdown(post.content ?? '');
-    await sql`
-      UPDATE posts
-      SET content_html = ${html}
-      WHERE id = ${post.id}
-    `;
+    await db.update(postsTable).set({ contentHtml: html }).where(and(eq(postsTable.id, post.id), isNull(postsTable.contentHtml)));
     updated++;
     process.stdout.write(`  ✓ ${post.id}\n`);
   } catch (err) {
@@ -90,3 +75,6 @@ for (const post of posts) {
 }
 
 console.log(`\n✅  Done. Updated: ${updated}  Errors: ${errored}`);
+
+  if (errored) process.exitCode = 1;
+});

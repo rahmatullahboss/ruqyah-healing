@@ -8,7 +8,7 @@ export const prerender = false;
 
 export const GET: APIRoute = async () => {
   const env = (workerEnv || process.env) as any;
-  const db = createDb(env.DATABASE_URL);
+  const db = createDb(env.DB);
   const rows = await db.select().from(siteSettings);
   const settings = {};
   for (const row of rows) {

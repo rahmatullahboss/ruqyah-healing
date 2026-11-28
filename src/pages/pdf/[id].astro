@@ -8,17 +8,10 @@ import { env as workerEnv } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { buildBreadcrumbSchema, buildCreativeWorkSchema } from '../../lib/seo.js';
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-  const env = workerEnv || process.env;
-  const db = createDb(env.DATABASE_URL);
-  const rows = await db.select({ id: resources.id }).from(resources).where(eq(resources.published, true));
-  return rows.map((row) => ({ params: { id: row.id } }));
-}
+export const prerender = false;
 
 const env = workerEnv || process.env;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 const { id } = Astro.params;
 const [resource] = await db.select().from(resources).where(eq(resources.id, id)).limit(1);
 

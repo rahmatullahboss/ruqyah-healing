@@ -12,24 +12,24 @@ test('validateEnv returns errors for empty env', () => {
   const result = validateEnv({});
   assert.equal(result.valid, false);
   assert.ok(result.errors.length > 0);
-  assert.ok(result.errors.some(e => e.includes('DATABASE_URL')));
+  assert.ok(result.errors.some(e => e.includes('DB')));
 });
 
 test('validateEnv returns error for missing JWT_SECRET', () => {
-  const result = validateEnv({ DATABASE_URL: 'postgresql://test' });
+  const result = validateEnv({ DB: { prepare() {}, batch() {} } });
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(e => e.includes('JWT_SECRET')));
 });
 
 test('validateEnv returns error for short JWT_SECRET', () => {
-  const result = validateEnv({ DATABASE_URL: 'postgresql://test', JWT_SECRET: 'short' });
+  const result = validateEnv({ DB: { prepare() {}, batch() {} }, JWT_SECRET: 'short' });
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(e => e.includes('JWT_SECRET')));
 });
 
 test('validateEnv passes with valid env', () => {
   const result = validateEnv({
-    DATABASE_URL: 'postgresql://test',
+    DB: { prepare() {}, batch() {} },
     JWT_SECRET: 'a-very-long-secret-key-for-jwt',
   });
   assert.equal(result.valid, true);

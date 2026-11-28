@@ -18,7 +18,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const body = await request.json() as Record<string, any>;
     const { systemPrompt } = body;
 
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     if (systemPrompt !== undefined) {
       if (typeof systemPrompt !== 'string' || systemPrompt.length > 10000) {

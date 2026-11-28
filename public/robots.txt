@@ -63,3 +63,4 @@ Disallow: /login
 Disallow: /register
 
 Sitemap: https://ruqyahhealing.com/sitemap-index.xml
+Sitemap: https://ruqyahhealing.com/sitemap-content.xml

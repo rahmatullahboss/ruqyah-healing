@@ -2,13 +2,13 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { createDb } from '../../db/client.js';
 import { auditLogs } from '../../db/schema.js';
-import { desc, eq, ilike, and } from 'drizzle-orm';
+import { desc, eq, like, and } from 'drizzle-orm';
 import { env as workerEnv } from 'cloudflare:workers';
 
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const actionFilter = Astro.url.searchParams.get('action') || '';
 const entityFilter = Astro.url.searchParams.get('entity') || '';

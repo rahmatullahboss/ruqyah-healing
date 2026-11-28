@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(JSON.stringify({ error: 'ID required' }), { status: 400 });
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
     const r2 = (env as any).R2_IMAGES;
 
     // Fetch testimonial before deletion to get image URL

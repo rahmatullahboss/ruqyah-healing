@@ -97,7 +97,7 @@ async function auth(context, next) {
     try {
       const userId = await verifySession(token, env);
       if (userId) {
-        const db = createDb(env.DATABASE_URL);
+        const db = createDb(env.DB);
         const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
         if (user) {
           const isAdminEmail = !!user.email && adminEmails.has(user.email.toLowerCase());

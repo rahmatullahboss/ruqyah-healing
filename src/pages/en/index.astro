@@ -18,7 +18,7 @@ import { filterPublicReadyCourses, groupCourseContentRows } from '../../lib/lms-
 export const prerender = false;
 
 const env = workerEnv || process.env;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const allPosts = await getAllPosts(db);
 

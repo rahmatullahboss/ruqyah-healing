@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(JSON.stringify({ error: 'Quiz ID is required' }), { status: 400 });
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     // Delete questions
     await db.delete(courseQuizQuestions).where(eq(courseQuizQuestions.quizId, id));

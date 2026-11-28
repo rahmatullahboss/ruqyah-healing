@@ -1,4 +1,4 @@
-import { createDb } from '../../../../db/client.js';
+import { createDb, isD1Error } from '../../../../db/client.js';
 import {
   courses,
   courseEnrollments,
@@ -34,7 +34,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(JSON.stringify({ error: 'Course ID missing' }), { status: 400 });
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
     const r2 = (env as any).R2_IMAGES;
 
     const protectedRows = await db.select({ id: courseEnrollments.id })
@@ -58,30 +58,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const courseToDelete = await db.select().from(courses).where(eq(courses.id, id));
     const courseImg = courseToDelete[0]?.image;
 
-    await db.transaction(async (tx: any) => {
-      const quizzes = await tx.select({ id: courseQuizzes.id })
-        .from(courseQuizzes)
-        .where(eq(courseQuizzes.courseId, id));
-      const quizIds = quizzes.map((quiz) => quiz.id);
-
-      if (quizIds.length > 0) {
-        await tx.delete(courseQuizQuestions).where(inArray(courseQuizQuestions.quizId, quizIds));
-        await tx.delete(courseQuizAttempts).where(inArray(courseQuizAttempts.quizId, quizIds));
-      }
-      await tx.delete(courseQuizzes).where(eq(courseQuizzes.courseId, id));
-
-      const lessons = await tx.select({ id: courseLessons.id })
-        .from(courseLessons)
-        .where(eq(courseLessons.courseId, id));
-      const lessonIds = lessons.map((lesson) => lesson.id);
-      if (lessonIds.length > 0) {
-        await tx.delete(courseProgress).where(inArray(courseProgress.lessonId, lessonIds));
-      }
-      await tx.delete(courseLessons).where(eq(courseLessons.courseId, id));
-      await tx.delete(courseModules).where(eq(courseModules.courseId, id));
-      await tx.delete(courseReviews).where(eq(courseReviews.courseId, id));
-      await tx.delete(courses).where(eq(courses.id, id));
-    });
+    const quizIds = db.select({ id: courseQuizzes.id }).from(courseQuizzes).where(eq(courseQuizzes.courseId, id));
+    const lessonIds = db.select({ id: courseLessons.id }).from(courseLessons).where(eq(courseLessons.courseId, id));
+    await db.batch([
+      db.delete(courseQuizQuestions).where(inArray(courseQuizQuestions.quizId, quizIds)),
+      db.delete(courseQuizAttempts).where(inArray(courseQuizAttempts.quizId, quizIds)),
+      db.delete(courseQuizzes).where(eq(courseQuizzes.courseId, id)),
+      db.delete(courseProgress).where(inArray(courseProgress.lessonId, lessonIds)),
+      db.delete(courseLessons).where(eq(courseLessons.courseId, id)),
+      db.delete(courseModules).where(eq(courseModules.courseId, id)),
+      db.delete(courseReviews).where(eq(courseReviews.courseId, id)),
+      db.delete(courses).where(eq(courses.id, id)),
+    ]);
 
     if (courseImg && courseImg.startsWith('/api/images/') && r2) {
       const key = courseImg.replace('/api/images/', '');
@@ -99,6 +87,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   } catch (error) {
+    if (isD1Error(error, 'COURSE_HAS_HISTORY')) return new Response(JSON.stringify({ error: 'This course has enrollment/payment history. Unpublish it instead of deleting.' }), { status: 409 });
     console.error('Course delete error:', error);
     return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 });
   }

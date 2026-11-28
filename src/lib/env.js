@@ -5,7 +5,7 @@ import { z } from 'zod';
  * Validates at first access to give clear error messages.
  */
 const envSchema = z.object({
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  DB: z.custom(value => !!value && typeof value.prepare === 'function' && typeof value.batch === 'function', 'D1 DB binding is required'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters for security'),
   GOOGLE_CLIENT_ID: z.string().optional(),
 });

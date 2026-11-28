@@ -9,7 +9,7 @@ import { Users, Calendar as CalendarIcon, CheckCircle, Clock, FileText, BookOpen
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 // Fetch basic stats
 const todayDate = new Intl.DateTimeFormat('en-CA', {

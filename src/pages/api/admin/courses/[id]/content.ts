@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
       return new Response(JSON.stringify({ error: 'Course ID is required' }), { status: 400 });
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
     const contentTree = await getCourseContentTree(db, id);
 
     return new Response(JSON.stringify({ success: true, data: contentTree }), { status: 200 });

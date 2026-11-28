@@ -14,11 +14,12 @@
     "astro": "astro",
     "generate-types": "wrangler types",
     "db:generate": "drizzle-kit generate",
-    "db:push": "drizzle-kit push",
+    "db:push": "wrangler d1 migrations apply ruqyah-healing-db --local",
     "db:seed-posts": "node scripts/migrate-posts.mjs",
     "db:backfill-html": "node scripts/backfill-content-html.mjs",
     "test": "node scripts/run-unit-tests.mjs",
     "test:integration": "node --test tests/smoke.test.mjs tests/diagnosis-categories.test.mjs",
+    "test:d1-worker": "node scripts/test-d1-worker.mjs",
     "test:production": "NODE_ENV=production node --test tests/smoke.test.mjs tests/diagnosis-categories.test.mjs"
   },
   "dependencies": {

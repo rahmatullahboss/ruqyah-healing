@@ -32,7 +32,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     // Get next sort order
     const maxSort = await db.select({ max: sql`coalesce(max(${courseQuizzes.sortOrder}), 0)` })

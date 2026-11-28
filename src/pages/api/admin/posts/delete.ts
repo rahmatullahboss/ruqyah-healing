@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(JSON.stringify({ error: 'Missing post id' }), { status: 400 });
     }
 
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     await deletePost(db, id);
 
     await logAuditEvent(db, {

@@ -10,7 +10,7 @@ import { buildCourseReadiness, readinessMessage } from '../../lib/lms-admin.js';
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const allCourses = await db.select().from(courses).orderBy(desc(courses.createdAt));
 const [allModules, allLessons] = await Promise.all([

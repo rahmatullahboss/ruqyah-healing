@@ -34,7 +34,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const { courseId, paymentMethod, paymentNumber, transactionId } = parsed.data;
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     // Verify course exists
     const courseResult = await db.select().from(courses).where(eq(courses.id, courseId));
@@ -130,8 +130,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const orderId = crypto.randomUUID();
     const paymentId = crypto.randomUUID();
 
-    await db.transaction(async (tx: any) => {
-      await tx.insert(courseEnrollments).values({
+    await db.batch([
+      db.insert(courseEnrollments).values({
         id: enrollmentId,
         userId: user.id,
         courseId,
@@ -140,9 +140,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         paymentMethod,
         paymentNumber,
         transactionId,
-      });
-
-      await tx.insert(courseOrders).values({
+      }),
+      db.insert(courseOrders).values({
         id: orderId,
         userId: user.id,
         courseId,
@@ -152,9 +151,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         paymentMethod,
         transactionId,
         metadata: { submittedFrom: 'course_enroll_api' },
-      });
-
-      await tx.insert(coursePayments).values({
+      }),
+      db.insert(coursePayments).values({
         id: paymentId,
         orderId,
         enrollmentId,
@@ -167,8 +165,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         paymentNumber,
         status: 'pending_verification',
         rawPayload: { paymentMethod, paymentNumber, transactionId },
-      });
-    });
+      }),
+    ]);
 
     return json({
       success: true,

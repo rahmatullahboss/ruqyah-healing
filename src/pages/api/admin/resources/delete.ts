@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const env = (workerEnv || process.env) as any;
-  const db = createDb(env.DATABASE_URL);
+  const db = createDb(env.DB);
   const r2 = env.R2_IMAGES;
   const body = await request.json() as any;
 

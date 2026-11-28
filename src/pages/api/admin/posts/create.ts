@@ -55,7 +55,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Sanitize TipTap HTML before persistence
     const sanitizedHtml = contentHtml ? sanitizeHtml(contentHtml) : null;
 
-    const db = createDb(env['DATABASE_URL']);
+    const db = createDb(env['DB']);
     await createPost(db, {
       slug,
       title,

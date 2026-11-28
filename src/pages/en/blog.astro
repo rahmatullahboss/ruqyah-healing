@@ -8,10 +8,10 @@ import { createDb } from '../../db/client.js';
 import { getAllPosts, getCategories } from '../../lib/posts.js';
 import { getEnglishCategoryLabel, getEnglishPostMeta } from '../../data/en-content';
 
-export const prerender = true;
+export const prerender = false;
 
 const env = workerEnv || process.env;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 const posts = await getAllPosts(db);
 const categoryList = await getCategories(db);
 

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env as workerEnv } from 'cloudflare:workers';
-import { createDb } from '../../../../../../db/client.js';
+import { createDb, isD1Error } from '../../../../../../db/client.js';
 import { courseQuizQuestions, courseQuizAttempts } from '../../../../../../db/schema.js';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import crypto from 'node:crypto';
@@ -40,7 +40,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     }
     const { answers, startedAt } = parsed.data;
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     const quizAccess = await getQuizAccess(db, { user, courseId, quizId });
     if (!quizAccess.allowed) {
@@ -70,7 +70,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       }
     }
 
-    // Max attempts are checked again inside the save transaction with an advisory lock.
+    // Max attempts are checked again by the D1 database trigger during insertion.
     // That prevents rapid concurrent submits from bypassing the limit.
 
     // Get questions
@@ -101,23 +101,12 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const score = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
     const passed = score >= quiz.passingScore;
 
-    // Save attempt atomically. The transaction-scoped advisory lock serializes attempts
+    // Save attempt atomically. The D1 database trigger serializes attempts
     // for the same user+quiz so maxAttempts cannot be bypassed by concurrent submits.
     const attemptId = crypto.randomUUID();
     const completedAt = new Date();
     try {
-      await db.transaction(async (tx: any) => {
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${user.id}), hashtext(${quizId}))`);
-
-        if (quiz.maxAttempts) {
-          const attempts = await tx.select({ id: courseQuizAttempts.id }).from(courseQuizAttempts)
-            .where(and(eq(courseQuizAttempts.userId, user.id), eq(courseQuizAttempts.quizId, quizId)));
-          if (attempts.length >= quiz.maxAttempts) {
-            throw new Error('MAX_ATTEMPTS_REACHED');
-          }
-        }
-
-        await tx.insert(courseQuizAttempts).values({
+      await db.insert(courseQuizAttempts).values({
           id: attemptId,
           userId: user.id,
           quizId,
@@ -130,9 +119,8 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
           startedAt: startedAt ? new Date(startedAt) : completedAt,
           completedAt,
         });
-      });
     } catch (error) {
-      if (error instanceof Error && error.message === 'MAX_ATTEMPTS_REACHED') {
+      if (isD1Error(error, 'MAX_ATTEMPTS_REACHED')) {
         return new Response(JSON.stringify({ error: 'Max attempts reached' }), { status: 400 });
       }
       throw error;
@@ -165,7 +153,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
 
   try {
     const { id: courseId, quizId } = params;
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     const quizAccess = await getQuizAccess(db, { user, courseId, quizId });
     if (!quizAccess.allowed) {

@@ -11,7 +11,7 @@ import { buildCourseReadiness, readinessMessage } from '../../lib/lms-admin.js';
 export const prerender = false;
 
 const env = workerEnv || process.env;
-const db = createDb((env as any).DATABASE_URL);
+const db = createDb((env as any).DB);
 
 const id = Astro.url.searchParams.get('id');
 let course: any = null;

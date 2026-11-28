@@ -27,6 +27,7 @@ pnpm-debug.log*
 
 # Cloudflare / Wrangler
 .wrangler/
+/private-backups/
 
 # Screen recordings & large media
 *.mov

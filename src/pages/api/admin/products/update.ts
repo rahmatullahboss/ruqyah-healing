@@ -38,7 +38,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const body = parsed.data;
     const env = (workerEnv || process.env) as any;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     const r2 = env.R2_IMAGES;
     const [oldProduct] = await db.select().from(products).where(eq(products.id, body.id)).limit(1);
     if (!oldProduct) return json({ error: 'Product not found' }, 404);

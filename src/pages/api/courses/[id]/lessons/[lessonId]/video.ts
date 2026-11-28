@@ -60,7 +60,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
   }
 
   try {
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     let completedLessonIds = new Set<string>();
 
     if (user) {

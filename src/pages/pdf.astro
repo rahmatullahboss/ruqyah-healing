@@ -8,10 +8,10 @@ import { eq, desc } from 'drizzle-orm';
 import { env as workerEnv } from 'cloudflare:workers';
 import { buildBreadcrumbSchema, buildCollectionPageSchema } from '../lib/seo.js';
 
-export const prerender = true;
+export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 const pdfs = await db.select().from(resources).where(eq(resources.published, true)).orderBy(desc(resources.createdAt));
 
 const dbCategories = [...new Set(pdfs.map(p => p.category))];

@@ -23,7 +23,7 @@ let userEnrolledCourses: any[] = [];
 if (user && user.id) {
   try {
     const env = (workerEnv || process.env) as any;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     if (user.phone) {
       userAppointments = await db.select()
         .from(appointmentsSchema)

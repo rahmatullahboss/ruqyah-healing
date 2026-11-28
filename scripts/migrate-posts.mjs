@@ -1,17 +1,8 @@
-import { neon } from '@neondatabase/serverless';
+import { withLocalD1 } from './d1-local.mjs';
+import { posts } from '../src/db/schema.js';
 import fs from 'fs';
 import path from 'path';
 
-// Read DATABASE_URL from .dev.vars
-const devVars = fs.readFileSync('.dev.vars', 'utf-8');
-const dbUrl = devVars.split('\n').find(l => l.startsWith('DATABASE_URL'))?.split('=').slice(1).join('=').trim();
-
-if (!dbUrl) {
-  console.error('DATABASE_URL not found in .dev.vars');
-  process.exit(1);
-}
-
-const sql = neon(dbUrl);
 
 function parseFrontmatter(content) {
   const match = content.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
@@ -50,7 +41,7 @@ function parseFrontmatter(content) {
   };
 }
 
-async function main() {
+async function main(db) {
   const postsDir = path.join(process.cwd(), 'src/content/posts');
   const files = fs.readdirSync(postsDir).filter(f => f.endsWith('.md'));
 
@@ -75,21 +66,8 @@ async function main() {
     const tags = Array.isArray(data.tags) ? data.tags : [];
 
     try {
-      await sql`
-        INSERT INTO posts (id, slug, title, excerpt, category, tags, date, content, published)
-        VALUES (
-          ${id},
-          ${slug},
-          ${data.title},
-          ${data.excerpt || ''},
-          ${data.category || ''},
-          ${JSON.stringify(tags)}::jsonb,
-          ${data.date || ''},
-          ${body},
-          true
-        )
-        ON CONFLICT (slug) DO NOTHING
-      `;
+      const result = await db.insert(posts).values({ id, slug, title: data.title, excerpt: data.excerpt || '', category: data.category || '', tags, date: data.date || '', content: body, published: true }).onConflictDoNothing({ target: posts.slug });
+      if (!result.meta.changes) { skipped++; continue; }
       inserted++;
       if (inserted % 20 === 0) console.log(`  Inserted ${inserted}/${files.length}...`);
     } catch (err) {
@@ -101,4 +79,4 @@ async function main() {
   console.log(`\nDone! Inserted: ${inserted}, Skipped: ${skipped}`);
 }
 
-main().catch(console.error);
+withLocalD1(main).catch(error => { console.error(error); process.exitCode = 1; });

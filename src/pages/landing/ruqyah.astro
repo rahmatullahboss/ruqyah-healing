@@ -22,7 +22,7 @@ const env = workerEnv || process.env;
 
 let testimonialList = [];
 try {
-  const db = createDb(env.DATABASE_URL);
+  const db = createDb(env.DB);
   testimonialList = await db
     .select()
     .from(testimonials)

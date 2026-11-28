@@ -1,5 +1,4 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-http';
+import { withLocalD1 } from './d1-local.mjs';
 import {
   courses,
   courseModules,
@@ -9,20 +8,13 @@ import {
 } from '../src/db/schema.js';
 import { getDemoCourseContentRows } from '../src/data/demo-courses.js';
 
-if (!process.env.DATABASE_URL) {
-  console.error('DATABASE_URL is required to seed demo courses.');
-  process.exit(1);
-}
-
-const sql = neon(process.env.DATABASE_URL);
-const db = drizzle(sql);
 
 function updateSet(row) {
   const { id: _id, ...set } = row;
   return set;
 }
 
-async function upsertRows(table, rows, label) {
+async function upsertRows(db, table, rows, label) {
   for (const row of rows) {
     await db.insert(table)
       .values(row)
@@ -35,20 +27,20 @@ async function upsertRows(table, rows, label) {
   console.log(`✓ ${rows.length} ${label} upserted`);
 }
 
-async function run() {
+async function run(db) {
   const rows = getDemoCourseContentRows();
 
   console.log('Seeding Ruqyah Healing demo courses...');
-  await upsertRows(courses, rows.courses, 'courses');
-  await upsertRows(courseModules, rows.modules, 'course modules');
-  await upsertRows(courseLessons, rows.lessons, 'course lessons');
-  await upsertRows(courseQuizzes, rows.quizzes, 'course quizzes');
-  await upsertRows(courseQuizQuestions, rows.quizQuestions, 'quiz questions');
+  await upsertRows(db, courses, rows.courses, 'courses');
+  await upsertRows(db, courseModules, rows.modules, 'course modules');
+  await upsertRows(db, courseLessons, rows.lessons, 'course lessons');
+  await upsertRows(db, courseQuizzes, rows.quizzes, 'course quizzes');
+  await upsertRows(db, courseQuizQuestions, rows.quizQuestions, 'quiz questions');
 
   console.log('Demo courses are ready for the public Courses section.');
 }
 
-run().catch((error) => {
+withLocalD1(run).catch((error) => {
   console.error('Error seeding demo courses:', error);
   process.exit(1);
 });

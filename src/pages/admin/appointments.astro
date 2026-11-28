@@ -2,13 +2,13 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { createDb } from '../../db/client.js';
 import { appointments } from '../../db/schema.js';
-import { ilike, and, or, gte, lte, desc, eq } from 'drizzle-orm';
+import { like, and, or, gte, lte, desc, eq } from 'drizzle-orm';
 import { env as workerEnv } from 'cloudflare:workers';
 
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 // Read filter params
 const search = Astro.url.searchParams.get('q') || '';
@@ -23,8 +23,8 @@ const conditions: any[] = [];
 if (search) {
   conditions.push(
     or(
-      ilike(appointments.fullName, `%${search}%`),
-      ilike(appointments.phone, `%${search}%`)
+      like(appointments.fullName, `%${search}%`),
+      like(appointments.phone, `%${search}%`)
     )
   );
 }
@@ -34,7 +34,7 @@ if (statusFilter) {
 }
 
 if (treatmentFilter) {
-  conditions.push(ilike(appointments.treatmentTypeLabel, `%${treatmentFilter}%`));
+  conditions.push(like(appointments.treatmentTypeLabel, `%${treatmentFilter}%`));
 }
 
 if (fromDate) {

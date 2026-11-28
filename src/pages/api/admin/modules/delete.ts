@@ -24,7 +24,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(JSON.stringify({ error: 'Module ID is required' }), { status: 400 });
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
     const [moduleRecord] = await db.select({ courseId: courseModules.courseId })
       .from(courseModules)
       .where(eq(courseModules.id, id))

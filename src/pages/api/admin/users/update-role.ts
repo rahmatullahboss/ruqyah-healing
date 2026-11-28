@@ -36,7 +36,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ error: 'You cannot remove your own admin role.' }, 403);
     }
 
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     const [targetUser] = await db.select({ id: users.id, role: users.role })
       .from(users)
       .where(eq(users.id, userId))

@@ -38,7 +38,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     const body = parsed.data;
     const env = (workerEnv || process.env) as any;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     const [existing] = await db.select({ id: notices.id }).from(notices).where(eq(notices.id, body.id)).limit(1);
     if (!existing) return json({ error: 'Notice not found' }, 404);

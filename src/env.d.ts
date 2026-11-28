@@ -22,7 +22,7 @@ declare global {
   }
 
   interface Env {
-    DATABASE_URL: string;
+    DB: D1Database;
     GOOGLE_CLIENT_ID?: string;
     CLOUDFLARE_R2_ACCESS_KEY_ID?: string;
     CLOUDFLARE_R2_SECRET_ACCESS_KEY?: string;

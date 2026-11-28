@@ -47,7 +47,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ error: parsed.error.issues[0]?.message || 'Invalid user data', details: parsed.error.issues }, 400);
     }
     const { userId, fullName, email, phone } = parsed.data;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
     if (!target) return json({ error: 'User not found' }, 404);

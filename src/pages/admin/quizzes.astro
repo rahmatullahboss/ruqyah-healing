@@ -9,7 +9,7 @@ import { Plus, Edit, Trash2, ListChecks } from '@lucide/astro';
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const allQuizzes = await db.select({
   id: courseQuizzes.id,

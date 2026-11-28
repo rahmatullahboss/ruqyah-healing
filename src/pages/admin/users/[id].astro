@@ -9,7 +9,7 @@ import { Shield, User, Mail, Phone, Calendar, ArrowLeft } from '@lucide/astro';
 export const prerender = false;
 
 const env = workerEnv || process.env;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const { id } = Astro.params;
 

@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const { userId, courseId } = parsed.data;
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     const [student] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
     if (!student) return json({ error: 'Student not found' }, 404);

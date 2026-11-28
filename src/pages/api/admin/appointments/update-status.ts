@@ -1,4 +1,4 @@
-import { createDb } from '../../../../db/client.js';
+import { createDb, isD1Error } from '../../../../db/client.js';
 import { appointments } from '../../../../db/schema.js';
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const canonicalStatus = parsed.data.status === 'সম্পন্ন' ? 'completed' : parsed.data.status;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     const [existing] = await db.select().from(appointments).where(eq(appointments.id, parsed.data.apptId)).limit(1);
     if (!existing) {
       return new Response(JSON.stringify({ error: 'Appointment not found' }), { status: 404 });
@@ -55,23 +55,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
 
       try {
-        await db.transaction(async (tx: any) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${getAppointmentSlotLockKey(existing.preferredDate, existing.preferredTime)}))`);
-          const [conflict] = await tx
-            .select({ id: appointments.id })
-            .from(appointments)
-            .where(and(
-              eq(appointments.preferredDate, existing.preferredDate),
-              eq(appointments.preferredTime, existing.preferredTime),
-              inArray(appointments.status, APPOINTMENT_BLOCKING_STATUSES),
-              ne(appointments.id, existing.id),
-            ))
-            .limit(1);
-          if (conflict) throw new Error(SLOT_TAKEN);
-          await tx.update(appointments).set({ status: canonicalStatus }).where(eq(appointments.id, existing.id));
-        });
+        await db.update(appointments).set({ status: canonicalStatus }).where(eq(appointments.id, existing.id));
       } catch (error) {
-        if (error instanceof Error && error.message === SLOT_TAKEN) {
+        if (isD1Error(error, SLOT_TAKEN)) {
           return new Response(JSON.stringify({
             error: 'slot_unavailable',
             message: 'এই সময়টি অন্য একটি বুকিংয়ে ব্যবহৃত হচ্ছে।',

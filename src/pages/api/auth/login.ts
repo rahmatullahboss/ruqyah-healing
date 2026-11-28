@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const rawIdentifier = parsed.data.identifier;
     const emailIdentifier = rawIdentifier.toLowerCase();
     const phoneIdentifier = normalizeBangladeshPhone(rawIdentifier);
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     const [user] = await db
       .select()

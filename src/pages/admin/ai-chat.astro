@@ -9,7 +9,7 @@ import { DEFAULT_SYSTEM_PROMPT } from '../../lib/ai/chat.js';
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 // Get custom system prompt
 let customPrompt = '';

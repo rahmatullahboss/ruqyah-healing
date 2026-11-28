@@ -8,7 +8,7 @@ import { env as workerEnv } from 'cloudflare:workers';
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 const noticeList = await db.select().from(notices).orderBy(desc(notices.createdAt));
 ---
 

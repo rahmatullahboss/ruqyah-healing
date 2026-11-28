@@ -29,7 +29,7 @@ export const GET: APIRoute = async ({ params }) => {
     const { id: courseId } = params;
     if (!courseId) return json({ error: 'Course ID required' }, 400);
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
     const reviews = await db.select()
       .from(courseReviews)
       .where(and(eq(courseReviews.courseId, courseId), eq(courseReviews.published, true)))
@@ -56,7 +56,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       return json({ error: parsed.error.issues[0]?.message || 'Valid rating required', details: parsed.error.issues }, 400);
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
     const [enrollment] = await db.select().from(courseEnrollments)
       .where(and(eq(courseEnrollments.userId, user.id), eq(courseEnrollments.courseId, courseId)))
       .limit(1);

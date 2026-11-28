@@ -290,8 +290,8 @@ async function addBudgetUsage(workerEnv, neurons, now = new Date()) {
 
 async function getActiveSystemPrompt(workerEnv) {
   try {
-    if (!workerEnv?.DATABASE_URL) return DEFAULT_SYSTEM_PROMPT;
-    const db = createDb(workerEnv.DATABASE_URL);
+    if (!workerEnv?.DB) return DEFAULT_SYSTEM_PROMPT;
+    const db = createDb(workerEnv.DB);
     const [row] = await db.select().from(siteSettings).where(eq(siteSettings.key, 'ai_system_prompt'));
     if (row?.value && typeof row.value === 'string' && row.value.trim()) {
       return row.value;
@@ -302,8 +302,8 @@ async function getActiveSystemPrompt(workerEnv) {
 
 async function logChatConversation(workerEnv, { userMessage, aiResponse, model, neuronsUsed, clientIp }) {
   try {
-    if (!workerEnv?.DATABASE_URL) return;
-    const db = createDb(workerEnv.DATABASE_URL);
+    if (!workerEnv?.DB) return;
+    const db = createDb(workerEnv.DB);
     await db.insert(aiChatLogs).values({
       id: crypto.randomUUID(),
       sessionId: 'web',

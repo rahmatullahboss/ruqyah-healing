@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ error: parsed.error.issues[0]?.message || 'Validation failed', details: parsed.error.flatten().fieldErrors }, 400);
     }
     const { fullName, email, phone } = parsed.data;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     const conditions = [];
     if (email) conditions.push(eq(users.email, email));

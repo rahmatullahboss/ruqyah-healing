@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     return jsonResponse({ error: 'Google login is not configured' }, 500);
   }
 
-  if (!env.DATABASE_URL) {
+  if (!env.DB) {
     return jsonResponse({ error: 'Database is not configured for Google login' }, 500);
   }
 
@@ -67,7 +67,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       return jsonResponse({ error: 'Invalid token payload' }, 400);
     }
 
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
 
     // 1. Check if user with this Google ID already exists
     const [existingByGoogle] = await db

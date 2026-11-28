@@ -12,7 +12,7 @@ export const prerender = false;
 
 const { id: courseId, quizId } = Astro.params;
 const env = workerEnv || process.env;
-const db = createDb((env as any).DATABASE_URL);
+const db = createDb((env as any).DB);
 const user = (Astro.locals as any).user;
 
 if (!user) return Astro.redirect('/login');

@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const body = parsed.data;
     const env = (workerEnv || process.env) as any;
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     const r2 = env.R2_IMAGES;
     const [oldResource] = await db.select().from(resources).where(eq(resources.id, body.id)).limit(1);
     if (!oldResource) return json({ error: 'Resource not found' }, 404);

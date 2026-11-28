@@ -9,7 +9,7 @@ export const prerender = false;
 
 const { slug } = Astro.params;
 const env = workerEnv || process.env;
-const db = createDb((env as any).DATABASE_URL);
+const db = createDb((env as any).DB);
 
 const post = await getPostBySlugAdmin(db, slug);
 if (!post) {

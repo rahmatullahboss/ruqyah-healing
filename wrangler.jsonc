@@ -6,6 +6,12 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
+	"d1_databases": [{
+		"binding": "DB",
+		"database_name": "ruqyah-healing-db",
+		"database_id": "0bd75931-bef5-4275-868f-5ce7d56070cf",
+		"migrations_dir": "migrations-d1"
+	}],
 	"ai": {
 		"binding": "AI",
 		"remote": true

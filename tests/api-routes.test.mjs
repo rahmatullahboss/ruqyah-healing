@@ -318,7 +318,7 @@ test('cf functions: appointments onRequestOptions returns 204', async () => {
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://ruqyahhealing.com');
 });
 
-test('cf functions: appointments onRequestPost returns 500 without DATABASE_URL', async () => {
+test('cf functions: appointments onRequestPost returns 500 without DB', async () => {
   const { onRequestPost } = await import('../functions/api/appointments.ts');
   const request = new Request('http://localhost/api/appointments', {
     method: 'POST',
@@ -328,5 +328,5 @@ test('cf functions: appointments onRequestPost returns 500 without DATABASE_URL'
   const response = await onRequestPost({ request, env: {} });
   assert.equal(response.status, 500);
   const data = await response.json();
-  assert.match(data.error, /DATABASE_URL/);
+  assert.match(data.error, /DB/);
 });

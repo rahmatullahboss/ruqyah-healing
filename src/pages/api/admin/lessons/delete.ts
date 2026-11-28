@@ -24,7 +24,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return new Response(JSON.stringify({ error: 'Lesson ID is required' }), { status: 400 });
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     // Get courseId before deleting
     const lesson = await db.select({ courseId: courseLessons.courseId })

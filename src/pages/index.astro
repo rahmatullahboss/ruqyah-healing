@@ -18,7 +18,7 @@ import { demoCourses as demoCourseCatalog } from '../data/demo-courses.js';
 export const prerender = false;
 
 const env = workerEnv || process.env;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const allPosts = await getAllPosts(db);
 

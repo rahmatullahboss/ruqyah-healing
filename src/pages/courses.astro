@@ -11,7 +11,7 @@ import { getEffectiveCoursePrice } from '../lib/lms-access.js';
 import { filterPublicReadyCourses, groupCourseContentRows } from '../lib/lms-admin.js';
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const publishedCourses = await db.select()
   .from(courses)

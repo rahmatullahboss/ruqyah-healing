@@ -9,18 +9,11 @@ import { eq } from 'drizzle-orm';
 import { getPostBySlug, getRelatedPosts } from '../../lib/posts.js';
 import { renderMarkdown, calculateReadingTime, sanitizeHtml, extractTextFromHtml } from '../../lib/markdown.js';
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-  const env = (workerEnv || process.env) as any;
-  const db = createDb(env.DATABASE_URL);
-  const rows = await db.select({ slug: postsTable.slug }).from(postsTable).where(eq(postsTable.published, true));
-  return rows.map((row) => ({ params: { slug: row.slug } }));
-}
+export const prerender = false;
 
 const { slug } = Astro.params;
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 const post = await getPostBySlug(db, slug);
 if (!post) {

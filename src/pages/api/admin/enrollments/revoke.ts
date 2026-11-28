@@ -26,7 +26,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ error: 'Enrollment ID missing' }, 400);
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
     const [record] = await db
       .select()
       .from(courseEnrollments)
@@ -36,22 +36,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!record) return json({ error: 'Enrollment not found' }, 404);
 
     const revokedAt = new Date();
-    await db.transaction(async (tx: any) => {
-      await tx.update(courseEnrollments)
+    await db.batch([
+      db.update(courseEnrollments)
         .set({
           status: ENROLLMENT_STATUS.REVOKED,
           revokedAt,
         })
-        .where(eq(courseEnrollments.id, parsed.data.id));
-
-      await tx.update(courseOrders)
+        .where(eq(courseEnrollments.id, parsed.data.id)),
+      db.update(courseOrders)
         .set({ status: 'cancelled', updatedAt: revokedAt })
-        .where(eq(courseOrders.enrollmentId, parsed.data.id));
-
-      await tx.update(coursePayments)
+        .where(eq(courseOrders.enrollmentId, parsed.data.id)),
+      db.update(coursePayments)
         .set({ status: 'revoked' })
-        .where(eq(coursePayments.enrollmentId, parsed.data.id));
-    });
+        .where(eq(coursePayments.enrollmentId, parsed.data.id)),
+    ]);
 
     await logAuditEvent(db, {
       adminId: adminUser.id,

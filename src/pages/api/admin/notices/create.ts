@@ -25,7 +25,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const env = (workerEnv || process.env) as any;
-  const db = createDb(env.DATABASE_URL);
+  const db = createDb(env.DB);
 
   const raw = await request.json();
   const parsed = noticeSchema.safeParse(raw);

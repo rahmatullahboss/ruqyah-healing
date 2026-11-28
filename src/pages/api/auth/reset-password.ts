@@ -35,7 +35,7 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: parsed.error.issues[0]?.message || 'Missing token or password' }, 400);
     }
 
-    const db = createDb(env.DATABASE_URL);
+    const db = createDb(env.DB);
     const tokenHash = hashResetToken(parsed.data.token);
     const [user] = await db
       .select()

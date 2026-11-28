@@ -46,12 +46,12 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   const env = await getRuntimeEnv();
-  const databaseUrl = env?.DATABASE_URL;
+  const databaseUrl = env?.DB;
 
   if (!databaseUrl) {
     return json(
       {
-        error: 'DATABASE_URL not configured',
+        error: 'DB not configured',
         message: 'স্লট তথ্য লোড করা যায়নি। অনুগ্রহ করে WhatsApp-এ সময় নিশ্চিত করুন।',
       },
       500,

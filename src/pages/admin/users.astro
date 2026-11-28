@@ -2,14 +2,14 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { createDb } from '../../db/client.js';
 import { users } from '../../db/schema.js';
-import { desc, ilike, eq, or } from 'drizzle-orm';
+import { desc, like, eq, or } from 'drizzle-orm';
 import { env as workerEnv } from 'cloudflare:workers';
 import { Shield, User, Search } from '@lucide/astro';
 
 export const prerender = false;
 
 const env = (workerEnv || process.env) as any;
-const db = createDb(env.DATABASE_URL);
+const db = createDb(env.DB);
 
 // Search & filter params
 const q = Astro.url.searchParams.get('q') || '';
@@ -21,9 +21,9 @@ const conditions: any[] = [];
 if (q.trim()) {
   conditions.push(
     or(
-      ilike(users.fullName, `%${q.trim()}%`),
-      ilike(users.email, `%${q.trim()}%`),
-      ilike(users.phone, `%${q.trim()}%`)
+      like(users.fullName, `%${q.trim()}%`),
+      like(users.email, `%${q.trim()}%`),
+      like(users.phone, `%${q.trim()}%`)
     )
   );
 }

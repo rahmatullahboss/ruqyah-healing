@@ -1,12 +1,11 @@
 import type { APIRoute } from 'astro';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
-import { createDb } from '../../db/client.js';
+import { createDb, isD1Error } from '../../db/client.js';
 import { appointments } from '../../db/schema.js';
 import {
   APPOINTMENT_BLOCKING_STATUSES,
   appointmentSubmissionSchema,
-  getAppointmentSlotLockKey,
   mapAppointmentToInsert,
   validateAppointmentSchedule,
 } from '../../lib/appointments.js';
@@ -92,13 +91,13 @@ export const OPTIONS: APIRoute = async ({ request }) =>
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const env = await getRuntimeEnv();
-    const databaseUrl = env?.DATABASE_URL;
+    const databaseUrl = env?.DB;
 
     if (!databaseUrl) {
       return json(
         request,
         {
-          error: 'DATABASE_URL not configured',
+          error: 'DB not configured',
           message: 'সার্ভারে ডাটাবেজ কনফিগার করা হয়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
         },
         500,
@@ -114,39 +113,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const db = createDb(databaseUrl);
     const insertRow = mapAppointmentToInsert(parsed, 'web');
-    const slotLockKey = getAppointmentSlotLockKey(parsed.preferredDate, parsed.preferredTime);
-    const paymentLockKey = `appointment-payment:${parsed.paymentMethod}:${parsed.transactionId.toLowerCase()}`;
-
+    // D1 trigger checks slot and payment conflicts atomically with the insert.
     try {
-      await db.transaction(async (tx: any) => {
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${slotLockKey}))`);
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${paymentLockKey}))`);
-
-        const [slotConflict] = await tx
-          .select({ id: appointments.id })
-          .from(appointments)
-          .where(and(
-            eq(appointments.preferredDate, parsed.preferredDate),
-            eq(appointments.preferredTime, parsed.preferredTime),
-            inArray(appointments.status, APPOINTMENT_BLOCKING_STATUSES),
-          ))
-          .limit(1);
-        if (slotConflict) throw new Error(SLOT_TAKEN);
-
-        const [transactionConflict] = await tx
-          .select({ id: appointments.id })
-          .from(appointments)
-          .where(and(
-            eq(appointments.paymentMethod, parsed.paymentMethod),
-            sql`lower(${appointments.transactionId}) = lower(${parsed.transactionId})`,
-          ))
-          .limit(1);
-        if (transactionConflict) throw new Error(TRANSACTION_USED);
-
-        await tx.insert(appointments).values(insertRow);
-      });
+      await db.insert(appointments).values(insertRow);
     } catch (error) {
-      if (error instanceof Error && error.message === SLOT_TAKEN) {
+      if (isD1Error(error, SLOT_TAKEN)) {
         return json(
           request,
           {
@@ -156,7 +127,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           409,
         );
       }
-      if (error instanceof Error && error.message === TRANSACTION_USED) {
+      if (isD1Error(error, TRANSACTION_USED)) {
         return json(
           request,
           {

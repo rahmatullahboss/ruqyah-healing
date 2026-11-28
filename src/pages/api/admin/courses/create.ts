@@ -34,7 +34,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }), { status: 422 });
     }
 
-    const db = createDb((env as any).DATABASE_URL);
+    const db = createDb((env as any).DB);
 
     const id = crypto.randomUUID();
     await db.insert(courses).values({
