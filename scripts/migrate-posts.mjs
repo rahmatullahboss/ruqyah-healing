@@ -43,6 +43,11 @@ function parseFrontmatter(content) {
 
 async function main(db) {
   const postsDir = path.join(process.cwd(), 'src/content/posts');
+  // Legacy Markdown import is optional: a clean D1 checkout has no source folder.
+  if (!fs.existsSync(postsDir)) {
+    console.log('No legacy Markdown posts directory; nothing to import.');
+    return;
+  }
   const files = fs.readdirSync(postsDir).filter(f => f.endsWith('.md'));
 
   console.log(`Found ${files.length} markdown files`);
