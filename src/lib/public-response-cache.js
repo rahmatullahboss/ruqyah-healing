@@ -1,17 +1,22 @@
 // Only explicitly reviewed, anonymous public responses are eligible.
 const PUBLIC_PATHS = new Set(['/', '/en/', '/en', '/blog', '/en/blog', '/pdf', '/en/pdf', '/sitemap-content.xml']);
 const TTL = 60;
-export function publicCacheKey(request) {
-  const url = new URL(request.url);
-  if (request.method !== 'GET' || url.search || !PUBLIC_PATHS.has(url.pathname)) return null;
+export function isAnonymousGet(request, url = new URL(request.url)) {
+  if (request.method !== 'GET' || url.search) return false;
   // Only known analytics cookies are harmless; all auth or unknown cookies bypass.
   const cookie = request.headers.get('cookie');
-  if (cookie && cookie.split(';').some(part => !/^(?:_ga(?:_[A-Za-z0-9]+)?|_gid|_fbp|_fbc)$/.test(part.split('=', 1)[0].trim()))) return null;
+  if (cookie && cookie.split(';').some(part => !/^(?:_ga(?:_[A-Za-z0-9]+)?|_gid|_fbp|_fbc)$/.test(part.split('=', 1)[0].trim()))) return false;
   for (const name of ['authorization', 'range', 'if-none-match', 'if-modified-since', 'cache-control', 'pragma', 'x-astro-rewrite', 'x-astro-transition']) {
-    if (request.headers.has(name)) return null;
+    if (request.headers.has(name)) return false;
   }
+  return true;
+}
+export function publicCacheKey(request, url = new URL(request.url)) {
+  if (!PUBLIC_PATHS.has(url.pathname) || !isAnonymousGet(request, url)) return null;
+  // Do not mutate the URL shared by the calling request handler.
+  url = new URL(url.href);
   // Versioned, host-specific key; never mix locales or request query parameters.
-  url.searchParams.set('__public_cache', 'v1');
+  url.searchParams.set('__public_cache', 'v2');
   return new Request(url.href);
 }
 export function isCacheablePublicResponse(response) {
@@ -28,8 +33,8 @@ function mark(response, state, store = false) {
   headers.set('Cache-Control', store ? 'public, max-age=' + TTL : 'private, no-store');
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
-export async function publicResponseCache(request, render, cache, defer) {
-  const key = publicCacheKey(request);
+export async function publicResponseCache(request, render, cache, defer, url) {
+  const key = publicCacheKey(request, url);
   if (!key || !cache) return render();
   try {
     const hit = await cache.match(key);

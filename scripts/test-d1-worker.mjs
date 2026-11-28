@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -43,6 +43,14 @@ try{
     if(path==='/sitemap-content.xml')assert.ok(body.includes('/posts/d1-smoke-post'),path);
     console.log('PASS '+path);
   }
+  for (const route of ['/conditions','/for','/glossary','/location','/ruqyah-diagnosis']) {
+    assert.ok((await stat('dist/client'+route+'/index.html')).isFile(), 'Static asset: '+route);
+    const res=await fetch(base+route);
+    assert.equal(res.status,200,route);
+    assert.ok(res.headers.get('content-type')?.includes('text/html'),route);
+    await res.arrayBuffer();
+    console.log('PASS prerendered '+route);
+  }
   const first = await fetch(base+'/'); await first.text();
   let cacheHit = false;
   for (let i=0;i<10;i++) {
@@ -59,8 +67,18 @@ try{
   await analytics.text();
   assert.equal(analytics.headers.get('X-Ruqyah-Cache'),'HIT','Analytics cookies must not defeat the public cache');
   const settings = await fetch(base+'/api/settings/public');
-  await settings.text();
+  const liveSettings = await settings.json();
+  assert.equal(settings.headers.get('cache-control'),'no-store');
   assert.equal(settings.headers.get('X-Ruqyah-Cache'),null,'Current payment settings must bypass edge cache');
+  const fallbackPath = await fetch(base+'/api/settings/public',{headers:{Cookie:'fixture=1'}});
+  assert.equal(fallbackPath.status,200);
+  assert.deepEqual(await fallbackPath.json(),liveSettings,'Direct public route must match Astro fallback');
+  run(['d1','execute','ruqyah-healing-db',...args,'--command',"INSERT INTO site_settings (key,value) VALUES ('payment_details','{\"bookingFee\":\"Fixture fee\"}'), ('private_fixture','{\"private\":true}')"]);
+  const refreshed = await fetch(base+'/api/settings/public');
+  const updatedSettings = await refreshed.json();
+  assert.equal(updatedSettings.paymentDetails.bookingFee,'Fixture fee');
+  assert.equal('private_fixture' in updatedSettings,false);
+  console.log('PASS native public settings immediately reads updated fixture and excludes unrelated settings');
   console.log('PASS anonymous homepage cache HIT, analytics HIT, unknown cookie and payment settings bypass');
   const samples = { hit: [], bypass: [] };
   for(let i=0;i<7;i++) {

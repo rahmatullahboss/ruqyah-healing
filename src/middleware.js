@@ -1,6 +1,5 @@
 import { sequence } from 'astro:middleware';
-import { env as workerEnv, waitUntil } from 'cloudflare:workers';
-import { publicResponseCache } from './lib/public-response-cache.js';
+import { env as workerEnv } from 'cloudflare:workers';
 import { verifySession } from './lib/auth.js';
 import { createDb } from './db/client.js';
 import { users } from './db/schema.js';
@@ -77,9 +76,8 @@ async function auth(context, next) {
   // Validate env on first request
   const envCheck = validateEnv(env);
   if (!envCheck.valid) {
-    const url = new URL(context.request.url);
     // Only block API routes if env is invalid — static pages can still load
-    if (url.pathname.startsWith('/api/')) {
+    if (context.url.pathname.startsWith('/api/')) {
       return new Response(
         JSON.stringify({ error: 'Server configuration error. Please contact administrator.' }),
         { status: 500, headers: { 'Content-Type': 'application/json' } }
@@ -123,8 +121,7 @@ async function auth(context, next) {
  * Route protection middleware — guards /profile, /admin, and /api/admin routes.
  */
 async function routeGuard(context, next) {
-  const url = new URL(context.request.url);
-  const path = url.pathname;
+  const path = context.url.pathname;
   if (!path.startsWith('/profile') && !path.startsWith('/admin') && !path.startsWith('/api/admin/') && path !== '/api/auth/edit-profile') return next();
   const env = workerEnv || process.env;
   const adminEmails = getAdminEmails(env);
@@ -173,9 +170,4 @@ async function routeGuard(context, next) {
   return next();
 }
 
-async function cachePublic(context, next) {
-  if (context.locals.user) return next();
-  return publicResponseCache(context.request, next, globalThis.caches?.default, waitUntil);
-}
-
-export const onRequest = sequence(rateLimit, auth, routeGuard, cachePublic);
+export const onRequest = sequence(rateLimit, auth, routeGuard);
