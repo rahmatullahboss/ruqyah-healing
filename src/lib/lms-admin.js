@@ -228,10 +228,21 @@ export function filterPublicReadyCourses(rows) {
 }
 
 export function groupCourseContentRows({ courses: courseRows = [], modules = [], lessons = [] }) {
+  const group = (rows) => {
+    const byCourse = new Map();
+    for (const row of rows) {
+      const existing = byCourse.get(row.courseId);
+      if (existing) existing.push(row);
+      else byCourse.set(row.courseId, [row]);
+    }
+    return byCourse;
+  };
+  const modulesByCourse = group(modules);
+  const lessonsByCourse = group(lessons);
   return courseRows.map((course) => ({
     course,
-    modules: modules.filter((module) => module.courseId === course.id),
-    lessons: lessons.filter((lesson) => lesson.courseId === course.id),
+    modules: modulesByCourse.get(course.id) || [],
+    lessons: lessonsByCourse.get(course.id) || [],
   }));
 }
 

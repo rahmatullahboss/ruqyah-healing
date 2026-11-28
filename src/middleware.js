@@ -1,5 +1,6 @@
 import { sequence } from 'astro:middleware';
-import { env as workerEnv } from 'cloudflare:workers';
+import { env as workerEnv, waitUntil } from 'cloudflare:workers';
+import { publicResponseCache } from './lib/public-response-cache.js';
 import { verifySession } from './lib/auth.js';
 import { createDb } from './db/client.js';
 import { users } from './db/schema.js';
@@ -20,12 +21,9 @@ function getAdminEmails(env) {
  * Rate limiting middleware — blocks abusive requests before they hit handlers.
  */
 async function rateLimit(context, next) {
-  const url = new URL(context.request.url);
-  const path = url.pathname;
-  const method = context.request.method;
-
-  // Only rate limit POST requests to sensitive endpoints
-  if (method !== 'POST') return next();
+  // Only rate limit POST requests to sensitive endpoints.
+  if (context.request.method !== 'POST') return next();
+  const path = context.url.pathname;
 
   let config = null;
   let category = '';
@@ -76,8 +74,6 @@ async function rateLimit(context, next) {
  */
 async function auth(context, next) {
   const env = workerEnv || process.env;
-  const adminEmails = getAdminEmails(env);
-
   // Validate env on first request
   const envCheck = validateEnv(env);
   if (!envCheck.valid) {
@@ -94,6 +90,7 @@ async function auth(context, next) {
   const token = context.cookies.get('auth_token')?.value;
 
   if (token) {
+    const adminEmails = getAdminEmails(env);
     try {
       const userId = await verifySession(token, env);
       if (userId) {
@@ -128,6 +125,7 @@ async function auth(context, next) {
 async function routeGuard(context, next) {
   const url = new URL(context.request.url);
   const path = url.pathname;
+  if (!path.startsWith('/profile') && !path.startsWith('/admin') && !path.startsWith('/api/admin/') && path !== '/api/auth/edit-profile') return next();
   const env = workerEnv || process.env;
   const adminEmails = getAdminEmails(env);
   const isAdminUser = !!context.locals.user && (
@@ -175,4 +173,9 @@ async function routeGuard(context, next) {
   return next();
 }
 
-export const onRequest = sequence(rateLimit, auth, routeGuard);
+async function cachePublic(context, next) {
+  if (context.locals.user) return next();
+  return publicResponseCache(context.request, next, globalThis.caches?.default, waitUntil);
+}
+
+export const onRequest = sequence(rateLimit, auth, routeGuard, cachePublic);

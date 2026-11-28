@@ -20,7 +20,7 @@ export const prerender = false;
 const env = workerEnv || process.env;
 const db = createDb(env.DB);
 
-const allPosts = await getAllPosts(db);
+const allPosts = await getAllPosts(db, 6);
 
 const publishedCourses = await db.select()
   .from(courses)

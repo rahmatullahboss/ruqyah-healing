@@ -1,10 +1,12 @@
 import { posts } from '../db/schema.js';
 import { eq, desc, and, ne } from 'drizzle-orm';
 
-export async function getAllPosts(db) {
-  return db.select().from(posts)
+const postSummary = { slug: posts.slug, title: posts.title, excerpt: posts.excerpt, category: posts.category, date: posts.date };
+export async function getAllPosts(db, limit) {
+  const query = db.select(postSummary).from(posts)
     .where(eq(posts.published, true))
     .orderBy(desc(posts.date));
+  return Number.isInteger(limit) && limit > 0 ? query.limit(limit) : query;
 }
 
 export async function getPostBySlug(db, slug) {
@@ -15,7 +17,7 @@ export async function getPostBySlug(db, slug) {
 }
 
 export async function getPostsByCategory(db, category) {
-  return db.select().from(posts)
+  return db.select(postSummary).from(posts)
     .where(and(eq(posts.category, category), eq(posts.published, true)))
     .orderBy(desc(posts.date));
 }
@@ -28,7 +30,7 @@ export async function getCategories(db) {
 }
 
 export async function getRelatedPosts(db, category, excludeSlug, limit = 3) {
-  return db.select().from(posts)
+  return db.select(postSummary).from(posts)
     .where(and(
       eq(posts.category, category),
       eq(posts.published, true),

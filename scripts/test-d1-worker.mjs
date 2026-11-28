@@ -43,6 +43,38 @@ try{
     if(path==='/sitemap-content.xml')assert.ok(body.includes('/posts/d1-smoke-post'),path);
     console.log('PASS '+path);
   }
+  const first = await fetch(base+'/'); await first.text();
+  let cacheHit = false;
+  for (let i=0;i<10;i++) {
+    const response = await fetch(base+'/');
+    await response.text();
+    if (response.headers.get('X-Ruqyah-Cache') === 'HIT') { cacheHit = true; break; }
+    await new Promise(r=>setTimeout(r,100));
+  }
+  assert.ok(cacheHit, 'Warm anonymous homepage must use edge cache');
+  const bypass = await fetch(base+'/',{headers:{Cookie:'fixture=1'}});
+  await bypass.text();
+  assert.notEqual(bypass.headers.get('X-Ruqyah-Cache'),'HIT','Credentialed request must bypass public cache');
+  const analytics = await fetch(base+'/',{headers:{Cookie:'_ga=fixture; _fbp=fixture'}});
+  await analytics.text();
+  assert.equal(analytics.headers.get('X-Ruqyah-Cache'),'HIT','Analytics cookies must not defeat the public cache');
+  const settings = await fetch(base+'/api/settings/public');
+  await settings.text();
+  assert.equal(settings.headers.get('X-Ruqyah-Cache'),null,'Current payment settings must bypass edge cache');
+  console.log('PASS anonymous homepage cache HIT, analytics HIT, unknown cookie and payment settings bypass');
+  const samples = { hit: [], bypass: [] };
+  for(let i=0;i<7;i++) {
+    for(const mode of ['hit','bypass']) {
+      const started=performance.now();
+      const res=await fetch(base+'/', mode==='bypass'?{headers:{Cookie:'fixture=1'}}:{});
+      await res.arrayBuffer();
+      assert.equal(res.status,200);
+      if(mode==='hit') assert.equal(res.headers.get('X-Ruqyah-Cache'),'HIT');
+      samples[mode].push(performance.now()-started);
+    }
+  }
+  const median = values => Math.round([...values].sort((a,b)=>a-b)[Math.floor(values.length/2)]*100)/100;
+  console.log(JSON.stringify({localHomepageWallTimeMs:{cacheHit:median(samples.hit),cacheBypass:median(samples.bypass)},samplesPerGroup:7}));
   const suite=spawnSync(process.execPath,['--test','tests/smoke.test.mjs','tests/diagnosis-categories.test.mjs'],{encoding:'utf8',env:{...cleanEnv,TEST_URL:base},timeout:30000,maxBuffer:1024*1024});
   console.log(suite.stdout?.split('\n').filter(l=>/^ℹ (tests|pass|fail|skipped)/.test(l)).join('\n'));
   assert.equal(suite.status,0,'Existing integration suite');
