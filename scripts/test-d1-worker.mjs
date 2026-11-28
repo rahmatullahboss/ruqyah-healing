@@ -79,7 +79,35 @@ try{
   assert.equal(updatedSettings.paymentDetails.bookingFee,'Fixture fee');
   assert.equal('private_fixture' in updatedSettings,false);
   console.log('PASS native public settings immediately reads updated fixture and excludes unrelated settings');
-  console.log('PASS anonymous homepage cache HIT, analytics HIT, unknown cookie and payment settings bypass');
+  // Public HTML stored in D1 must be reusable, then immediately invalidated by content edits.
+  const articlePath='/posts/d1-smoke-post';
+  let articleHit=false;
+  for(let i=0;i<10;i++){
+    const res=await fetch(base+articlePath);
+    assert.equal(res.status,200);
+    assert.ok((await res.text()).includes('D1 Fixture Article'));
+    if(res.headers.get('X-Ruqyah-Cache')==='HIT'){articleHit=true;break}
+    await new Promise(r=>setTimeout(r,100));
+  }
+  assert.ok(articleHit,'Article must reuse shared rendered snapshot');
+  run(['d1','execute','ruqyah-healing-db',...args,'--command',"UPDATE posts SET title='Edited D1 Fixture Article' WHERE id='fixture'"]);
+  const edited=await fetch(base+articlePath);
+  assert.equal(edited.headers.get('X-Ruqyah-Cache'),'MISS');
+  assert.ok((await edited.text()).includes('Edited D1 Fixture Article'));
+  run(['d1','execute','ruqyah-healing-db',...args,'--command',"UPDATE posts SET published=0 WHERE id='fixture'"]);
+  const unpublished=await fetch(base+articlePath,{redirect:'manual'});
+  assert.ok([301,302,303,307,308].includes(unpublished.status));
+  assert.notEqual(unpublished.headers.get('X-Ruqyah-Cache'),'HIT');
+  await unpublished.text();
+  run(['d1','execute','ruqyah-healing-db',...args,'--command',"UPDATE posts SET published=1,title='D1 Fixture Article' WHERE id='fixture'"]);
+  let warmed=false;
+  for(let i=0;i<10;i++){
+    const res=await fetch(base+'/');await res.text();
+    if(res.headers.get('X-Ruqyah-Cache')==='HIT'){warmed=true;break}
+    await new Promise(r=>setTimeout(r,100));
+  }
+  assert.ok(warmed,'Homepage snapshot refreshes after content edits');
+  console.log('PASS shared snapshot HIT, immediate article edit/unpublish invalidation, analytics HIT, cookie and settings bypass');
   const samples = { hit: [], bypass: [] };
   for(let i=0;i<7;i++) {
     for(const mode of ['hit','bypass']) {
